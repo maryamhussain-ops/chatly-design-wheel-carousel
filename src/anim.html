@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1350px;overflow:hidden}
+body{font-family:system-ui,'Helvetica Neue',sans-serif;background:#f7f7fa;color:#111;position:relative}
+.layer{position:absolute;inset:0}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.75}
+.crop{background-repeat:no-repeat;mix-blend-mode:multiply}
+.wheel{position:absolute;border-radius:50%;background:radial-gradient(circle at 50% 45%,#ffffff 0%,#fbfaf7 55%,#f1efe9 100%);
+  box-shadow:0 40px 90px rgba(70,50,140,.22),0 6px 18px rgba(0,0,0,.08),inset 0 0 0 2px rgba(0,0,0,.04);transform-origin:50% 50%}
+.ring{position:absolute;inset:0;border-radius:50%}
+.slot,.label,.notch{position:absolute;left:50%;top:50%}
+.win{position:absolute;overflow:hidden;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.18),inset 0 0 0 1px rgba(0,0,0,.08);background:#fff;outline:5px solid rgba(26,140,255,0);outline-offset:4px}
+.label span{display:block;transform:translateX(-50%);font:700 11px/1 system-ui;letter-spacing:2.2px;text-transform:uppercase;color:#a29d92;white-space:nowrap}
+.notch i{display:block;width:16px;height:34px;margin-left:-8px;margin-top:-17px;background:#1b1b1f;border-radius:2px}
+.hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;border-radius:50%}
+.hubline{position:absolute;border-radius:50%;border:1.5px solid rgba(0,0,0,.07);left:50%;top:50%;transform:translate(-50%,-50%)}
+.ptr{position:absolute;left:50%;margin-left:-11px;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-bottom:15px solid #1b1b1f}
+.cap{font:900 34px/1.02 'Helvetica Neue',system-ui;letter-spacing:-.5px;text-transform:uppercase;color:#141414}
+.small{font:700 15px/1.35 system-ui;letter-spacing:2.4px;text-transform:uppercase;color:#6d685e}
+.serif{font-family:ui-serif,'New York',Georgia,serif;font-style:italic;font-weight:500}
+.browser{position:absolute;left:130px;border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 30px 70px rgba(40,30,90,.22),0 0 0 1px rgba(0,0,0,.06)}
+.bbar{height:44px;background:#f1f1f4;display:flex;align-items:center;padding:0 18px;gap:9px;position:relative}
+.bbar b{width:13px;height:13px;border-radius:50%;display:block}
+.pill{position:absolute;left:50%;transform:translateX(-50%);background:#fff;border-radius:20px;padding:6px 18px;font:600 17px system-ui;color:#333;display:flex;gap:8px;align-items:center;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card{position:absolute;background:#fff;border-radius:26px;padding:24px 30px 26px;box-shadow:0 24px 60px rgba(40,30,90,.20),0 0 0 1px rgba(0,0,0,.05);z-index:10}
+.chip{display:inline-block;padding:6px 14px;border-radius:30px;background:#eef1f8;color:#3c4257;font:600 18px system-ui}
+.ok{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:30px;background:#e6f6ea;color:#1d7a3a;font:600 18px system-ui}
+.h1{font:800 92px/0.98 system-ui;letter-spacing:-3.5px;color:#0f0f12}
+.grad{background:linear-gradient(90deg,#8b5cf6,#ec6fb0 55%,#f7a35c);color:#fff;border-radius:22px;padding:0 26px 8px;display:inline-block}
+.cta{display:inline-block;background:#0a84ff;color:#fff;font:700 40px system-ui;padding:26px 54px;border-radius:60px;box-shadow:0 18px 40px rgba(10,132,255,.35)}
+.abs{position:absolute}
+</style></head>
+<body><div id="root"></div>
+<script>
+const P=new URLSearchParams(location.search); const V=parseInt(P.get('v')||'1');
+const sans="system-ui,'Helvetica Neue',sans-serif", rnd="ui-rounded,'SF Pro Rounded',system-ui", serif="ui-serif,'New York',Georgia,serif", mono="ui-monospace,'SF Mono',Menlo,monospace";
+const SYS=[
+ {n:'Modern Minimal',c:'Minimal',bg:'#ffffff',sf:'#f1f4fa',fg:'#111827',ac:'#2f6fed',a2:'#9bb8f4',hf:sans,hw:800,r:10,ls:-1},
+ {n:'Neo Brutalism',c:'Retro',bg:'#fffdf4',sf:'#ffe14d',fg:'#000',ac:'#ff4d3d',a2:'#3a6df0',hf:"'Helvetica Neue',sans-serif",hw:900,r:0,brut:1,ls:-1.5,up:1},
+ {n:'Cosmic Night',c:'Vibrant',bg:'#16112f',sf:'#251e4d',fg:'#efeaff',ac:'#7c6cf2',a2:'#5fd3c9',hf:sans,hw:700,r:14,ls:-1},
+ {n:'Bubblegum',c:'Playful',bg:'#fdeef4',sf:'#bfe6e8',fg:'#3d2236',ac:'#d9579a',a2:'#f2cf6e',hf:rnd,hw:800,r:24,ls:-.5},
+ {n:'Mono',c:'Minimal',bg:'#0f0f0f',sf:'#1d1d1d',fg:'#f2f2f2',ac:'#f2f2f2',a2:'#6d6d6d',hf:mono,hw:700,r:0,up:1,ls:-1},
+ {n:'Vintage Paper',c:'Retro',bg:'#f3ead8',sf:'#e9dcc2',fg:'#3b2a1a',ac:'#a4552f',a2:'#6e4b32',hf:serif,hw:500,r:6,ls:-1},
+ {n:'Amber Minimal',c:'Minimal',bg:'#fffaf0',sf:'#fbebcf',fg:'#2a1d10',ac:'#e3921b',a2:'#8b4513',hf:sans,hw:800,r:10,ls:-1},
+ {n:'Violet Bloom',c:'Vibrant',bg:'#f7f5ff',sf:'#e6defe',fg:'#1a1333',ac:'#6b3cf5',a2:'#6cc68a',hf:sans,hw:800,r:14,ls:-1},
+ {n:'Tangerine',c:'Vibrant',bg:'#f3efee',sf:'#e8e1e1',fg:'#2a2a38',ac:'#e0613f',a2:'#3d528f',hf:sans,hw:800,r:10,ls:-1},
+ {n:'Quantum Rose',c:'Vibrant',bg:'#fdf0f6',sf:'#f8d9e8',fg:'#7a1449',ac:'#d6337f',a2:'#8a6fd1',hf:serif,hw:600,r:12,ls:-1},
+ {n:'Pastel Dreams',c:'Playful',bg:'#f4f0fe',sf:'#e2dafd',fg:'#2d2450',ac:'#9b87f5',a2:'#6f58d8',hf:rnd,hw:800,r:20,ls:-.5},
+ {n:'Retro Arcade',c:'Retro',bg:'#1e2c3b',sf:'#2a3d50',fg:'#f6ead2',ac:'#e3553b',a2:'#2bb3a8',hf:mono,hw:800,r:4,up:1,ls:-1},
+ {n:'Notebook',c:'Playful',bg:'#fbfbf8',sf:'#efece0',fg:'#333',ac:'#555',a2:'#bdb8a6',hf:"Noteworthy,'Bradley Hand',cursive",hw:700,r:8,ls:0},
+ {n:'Soft Pop',c:'Playful',bg:'#fffaf2',sf:'#d8f1ea',fg:'#111',ac:'#4f46e5',a2:'#f29b38',hf:sans,hw:800,r:14,ls:-1},
+];
+const N=SYS.length, STEP=360/N;
+const vase=(c)=>`<svg viewBox="0 0 100 140" style="display:block;width:100%;height:100%"><rect x="39" y="2" width="22" height="26" rx="3" fill="${c}"/><path d="M39 22 C10 46 4 82 20 114 Q50 142 80 114 C96 82 90 46 61 22 Z" fill="${c}"/><ellipse cx="38" cy="70" rx="7" ry="22" fill="rgba(255,255,255,.16)"/></svg>`;
+const bowl=c=>`<svg viewBox="0 0 100 60" style="display:block;width:100%;height:100%"><path d="M2 4 H98 C96 40 76 58 50 58 C24 58 4 40 2 4Z" fill="${c}"/></svg>`;
+function site(s){
+  const brd=s.brut?'border:3px solid #000;box-shadow:5px 5px 0 #000;':'';
+  const up=s.up?'text-transform:uppercase;':'';
+  const hsz=s.hf===mono?33:40;
+  return `<div style="width:560px;height:448px;background:${s.bg};color:${s.fg};font-family:${sans};position:relative;overflow:hidden">
+   <div style="height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;${s.brut?'border-bottom:3px solid #000;':'border-bottom:1px solid rgba(127,127,127,.18);'}">
+     <div style="font:${s.hf===serif?500:800} 15px ${s.hf===sans?sans:s.hf};letter-spacing:3px">KILN &amp; SHELF</div>
+     <div style="display:flex;gap:18px;font:600 12px ${sans};opacity:.8;${up}">Shop <span>Story</span> <span>Bag</span></div></div>
+   <div style="margin:${s.brut?'16px 20px':'0'};height:${s.brut?218:250}px;background:${s.sf};${s.brut?brd:''}position:relative;padding:${s.brut?'26px 24px':'40px 28px'}">
+     <div style="font:${s.hw} ${hsz}px/1.02 ${s.hf};letter-spacing:${s.ls}px;${up}max-width:300px">Made slowly,<br>held daily.</div>
+     <div style="display:inline-block;margin-top:20px;background:${s.ac};color:${s.n==='Mono'?'#0f0f0f':'#fff'};font:700 13px ${sans};padding:10px 20px;border-radius:${s.r>=14?30:s.r}px;${brd}${up}">Shop the set</div>
+     <div style="position:absolute;right:${s.brut?40:56}px;bottom:${s.brut?14:18}px;width:118px;height:166px">${vase(s.ac)}</div>
+     <div style="position:absolute;right:170px;bottom:${s.brut?14:18}px;width:76px;height:46px">${bowl(s.a2)}</div>
+   </div>
+   <div style="display:flex;gap:16px;padding:${s.brut?'4px 20px':'20px 24px'}">
+     ${[0,1,2].map(i=>`<div style="flex:1;height:${s.brut?150:136}px;background:${s.sf};border-radius:${s.r}px;${brd}display:flex;align-items:flex-end;justify-content:center;padding-bottom:16px"><div style="width:${[38,52,30][i]}px;height:${[54,34,62][i]}px">${i==1?bowl(s.a2):vase(s.ac)}</div></div>`).join('')}
+   </div></div>`;
+}
+function scaled(s,w){const k=w/560;return `<div style="width:${w}px;height:${448*k}px;overflow:hidden"><div style="transform:scale(${k});transform-origin:0 0">${site(s)}</div></div>`}
+function crop(page,x,y,w,h,outW,extra=''){const k=outW/w;return `<div class="crop" style="width:${outW}px;height:${h*k}px;background-image:url(pdf/${page}.png);background-size:${810*k}px auto;background-position:${-x*k}px ${-y*k}px;${extra}"></div>`}
+const LOGO=(w)=>crop('p07',316,352,178,48,w);
+// wheel built once at radius R; position/scale/rotation set per frame
+function wheelHTML(R,hub,{blankTop=-1}={}){
+  const winW=R*0.28, winH=winW*0.8, wr=R*0.75; let ring='';
+  for(let i=0;i<N;i++){const a=i*STEP;
+    const content=(i===blankTop)?`<div style="position:relative;width:${winW}px;height:${winH}px">${scaled(SYS[i],winW)}<div id="qmark" style="position:absolute;inset:0;background:#eceae4;display:flex;align-items:center;justify-content:center;font:800 ${winH*.5}px system-ui;color:#b9b4a8">?</div></div>`:scaled(SYS[i],winW);
+    ring+=`<div class="slot" style="transform:rotate(${a}deg) translateY(${-wr}px)"><div class="win" id="win${i}" style="left:${-winW/2}px;top:${-winH/2}px;width:${winW}px;height:${winH}px">${content}</div></div>`;
+    ring+=`<div class="label" style="transform:rotate(${a}deg) translateY(${-R*0.925}px)"><span>${SYS[i].n}</span></div>`;
+    ring+=`<div class="notch" style="transform:rotate(${a+STEP/2}deg) translateY(${-R*0.90}px)"><i></i></div>`;}
+  return `<div class="wheel" id="wheel" style="width:${2*R}px;height:${2*R}px">
+    <div class="hubline" style="width:${R*1.72}px;height:${R*1.72}px"></div><div class="hubline" style="width:${R*1.04}px;height:${R*1.04}px"></div>
+    <div class="ring" id="ring">${ring}</div>
+    <div class="ptr" id="ptr" style="top:${R-R*0.56}px"></div>
+    <div class="hub" style="width:${R}px;height:${R}px">${hub}</div></div>`;
+}
+function placeWheel(cx,cy,R,scale=1,rot=0){const w=document.getElementById('wheel');
+  w.style.left=(cx-R)+'px';w.style.top=(cy-R)+'px';w.style.transform=`scale(${scale})`;
+  document.getElementById('ring').style.transform=`rotate(${rot}deg)`;}
+function blobs(set,id='',op=1){return `<div class="layer" ${id?`id="${id}"`:''} style="opacity:${op}">`+set.map(([x,y,s,c])=>`<div class="blob" style="left:${x}px;top:${y}px;width:${s}px;height:${s}px;background:${c}"></div>`).join('')+`</div>`}
+const BG1=blobs([[-160,-160,620,'#d9c7ff'],[640,-120,560,'#c7dcff'],[700,900,520,'#ffd9c2'],[-200,860,520,'#ead9ff']]);
+// easing
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const lin=(t,a,b)=>clamp((t-a)/(b-a));
+const eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const eout=x=>1-Math.pow(1-x,3);
+const back=x=>{const c1=1.9,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const $=id=>document.getElementById(id);
+function hubBottom(R,id,l1,l2,op=1){return `<div id="${id}" style="position:absolute;left:0;right:0;top:${R*0.5-215}px;text-align:center;opacity:${op}">
+   <div class="small" style="color:#8a8478;margin-bottom:10px">${l1}</div><div class="cap">${l2}</div></div>`}
+const BW={cx:540,cy:1440,R:500};
+let DUR=10, frame=()=>{};
+
+/* ---------- V1: cover, wheel turning (one notch per second, seamless 14 s loop) ---------- */
+if(V===1){DUR=14;
+  root.innerHTML=BG1+`<div class="abs" style="left:72px;top:52px">${LOGO(170)}</div>
+   <div class="abs" style="left:0;right:0;top:150px;text-align:center"><div class="h1">One ask.</div><div class="h1" style="margin-top:14px"><span class="grad">28 looks.</span></div></div>`
+   +wheelHTML(420,`<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
+       <div class="small" style="margin-bottom:12px">Chatly AI Design</div><div class="cap" style="font-size:46px">Spin for<br>a look</div>
+       <div class="serif" style="font-size:28px;color:#1a6fe0;margin-top:12px">same store, every style</div></div>`)
+   +`<div class="abs" style="left:0;right:0;top:1290px;display:flex;justify-content:center;align-items:center;gap:18px;font:600 30px system-ui;color:#222">Swipe to spin <span id="arr" style="width:52px;height:52px;border-radius:50%;background:#0a84ff;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:30px">→</span></div>`;
+  $('ptr').style.display='none';
+  frame=t=>{placeWheel(540,840,420,1,-t*360/DUR); $('arr').style.transform=`translateX(${Math.sin(t*Math.PI*2/1.4)*6}px)`;};
+}
+
+/* ---------- V2: the ask types itself live ---------- */
+if(V===2){DUR=7.5;
+  const ASK='An online store for handmade ceramics: home page, product page and cart.';
+  root.innerHTML=BG1+`<div class="abs" style="left:0;right:0;top:120px;text-align:center;font:600 34px system-ui;color:#2a2a30"><span style="font-size:40px">🎨</span> Chatly Design</div>
+   <div class="abs" style="left:90px;right:90px;top:210px;height:300px;background:#1e1e20;border-radius:30px;padding:36px 36px 28px;box-shadow:0 30px 70px rgba(20,10,60,.28)">
+     <div style="font:500 38px/1.32 system-ui;color:#f2f2f4;height:150px"><span id="ph" style="color:#7d7d84">Describe what you want to design...</span><span id="typed"></span><span id="cur" style="display:inline-block;width:3px;height:40px;background:#0a84ff;vertical-align:-6px;margin-left:3px"></span></div>
+     <div style="display:flex;align-items:center;gap:16px;margin-top:20px">
+       <div style="width:48px;height:48px;border-radius:50%;border:1.5px solid #444;color:#bbb;font:300 34px/44px system-ui;text-align:center">+</div>
+       <div style="display:flex;background:#2c2c2f;border-radius:14px;padding:5px;font:600 24px system-ui"><span style="background:#3d3d41;color:#fff;padding:9px 20px;border-radius:10px">🖥 Web</span><span style="color:#9a9aa0;padding:9px 20px">📱 Mobile</span></div>
+       <div style="flex:1"></div><div style="color:#ddd;font:600 24px system-ui">Eco ⌄</div>
+       <div id="send" style="width:58px;height:58px;border-radius:50%;background:#4a4a4e;color:#111;font:700 30px/58px system-ui;text-align:center">↑</div></div></div>
+   <div class="card" id="askcard" style="left:200px;top:640px;width:680px;text-align:center"><div style="font:800 46px/1.08 system-ui;letter-spacing:-1.4px">Ask once.</div><div style="font:500 30px/1.3 system-ui;color:#55555f;margin-top:8px">Then spin through looks before you pick one.</div></div>`
+   +wheelHTML(BW.R,hubBottom(BW.R,'hubq','Same ask','Which look?'),{blankTop:0});
+  frame=t=>{
+    const tStart=0.6,tEnd=4.2; const n=Math.round(ASK.length*clamp((t-tStart)/(tEnd-tStart)));
+    $('typed').textContent=ASK.slice(0,n); $('ph').style.display=t<tStart?'inline':'none';
+    $('cur').style.opacity=(n>0&&n<ASK.length)?1:(Math.floor(t*2.2)%2?0:1);
+    const sendOn=n>=ASK.length; const press=lin(t,4.5,4.65), rel=lin(t,4.65,4.85);
+    $('send').style.background=sendOn?'#e9e9ec':'#4a4a4e';
+    $('send').style.transform=`scale(${1-0.14*press+0.14*rel})`;
+    if(t>4.7) $('cur').style.opacity=0;
+    const c=lin(t,4.9,5.45); $('askcard').style.opacity=c; $('askcard').style.transform=`translateY(${(1-back(c))*40}px) scale(${0.92+0.08*back(c)})`;
+    const h=lin(t,5.3,5.8); $('hubq').style.opacity=h;
+    // wheel teases: small rev after send
+    const w=lin(t,5.5,6.6); const rot=Math.sin(w*Math.PI*2)*(1-w)*-9;
+    placeWheel(BW.cx,BW.cy,BW.R,1,rot);
+    $('ptr').style.transform=`translateY(${-Math.abs(Math.sin(w*Math.PI*3))*(1-w)*8}px)`;
+  };
+}
+
+/* ---------- V3: one video, the wheel clicks through 6 looks ---------- */
+if(V===3){
+  const SEQ=[0,1,2,3,4,5], LINES=['Clean & quiet','Loud & blocky','After dark','Sweet & round','Just type','Stop here'];
+  const T0=0.35, DT=1.75; DUR=T0+DT*SEQ.length+1.6;
+  const bgFor=s=>[[-160,-160,620,s.a2+'99'],[640,-120,560,s.ac+'55'],[700,900,520,'#ffd9c2'],[-200,860,520,'#ead9ff']];
+  let h='';
+  SEQ.forEach((k,j)=>{h+=blobs(j===5?[[-160,-160,620,'#f3dcc4'],[640,-120,560,'#e9d6c0'],[700,900,520,'#ffd9c2'],[-200,860,520,'#ead9ff']]:bgFor(SYS[k]),'bg'+j,0)});
+  h+=`<div class="browser" style="top:96px;width:820px"><div class="bbar"><b style="background:#ff5f57"></b><b style="background:#febc2e"></b><b style="background:#28c840"></b>
+     <div class="pill"><span style="width:10px;height:10px;border-radius:50%;background:#1fb14f;display:block"></span>Live preview</div></div>
+     <div style="position:relative;width:820px;height:656px;background:#f3f3f6">${SEQ.map((k,j)=>`<div id="hero${j}" class="abs" style="inset:0;clip-path:circle(0% at 50% 115%)">${scaled(SYS[k],820)}</div>`).join('')}</div></div>`;
+  h+=`<div class="card" id="scard" style="left:240px;top:740px;width:600px;height:204px">
+     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">${LOGO(120)}<span style="color:#b3b3bb;font:700 22px system-ui;letter-spacing:2px">•••</span></div>
+     <div style="font:600 19px system-ui;color:#8b8b96;margin-bottom:4px">Design system</div>
+     <div style="position:relative;height:56px;overflow:hidden">${SEQ.map((k,j)=>`<div id="nm${j}" class="abs" style="left:0;top:0;display:flex;align-items:center;gap:14px;opacity:0"><div style="font:800 44px/1.2 system-ui;letter-spacing:-1.2px;white-space:nowrap">${SYS[k].n}</div><span class="chip">${SYS[k].c}</span></div>`).join('')}</div>
+     <div id="picked" style="margin-top:14px;display:flex;gap:12px;opacity:0"><span class="ok">✓ Picked</span><span class="chip">Every screen follows it</span></div></div>`;
+  let hubs=SEQ.map((k,j)=>hubBottom(BW.R,'hub'+j,`Look ${j+1} · ${SYS[k].c}`,LINES[j],0)).join('');
+  h+=wheelHTML(BW.R,hubs);
+  root.innerHTML=h;
+  frame=t=>{
+    // wheel position = notch count with an overshoot "click" per tick (starts one notch before Modern Minimal)
+    let pos=-1, active=-1, phase=0;
+    SEQ.forEach((k,j)=>{const ts=T0+j*DT; const p=lin(t,ts,ts+0.42); pos+=back(p); if(t>=ts){active=j;phase=t-ts;}});
+    placeWheel(BW.cx,BW.cy,BW.R,1,-pos*STEP);
+    const tick=active>=0?lin(phase,0,0.42):1;
+    $('ptr').style.transform=`translateY(${-Math.sin(Math.min(1,tick)*Math.PI)*9}px)`;
+    SEQ.forEach((k,j)=>{
+      const ts=T0+j*DT; const r=eout(lin(t,ts+0.12,ts+0.62));
+      $('hero'+j).style.clipPath=`circle(${r*160}% at 50% 115%)`;
+      const on=lin(t,ts+0.2,ts+0.5), off=(j<SEQ.length-1)?lin(t,ts+DT+0.1,ts+DT+0.35):0;
+      $('nm'+j).style.opacity=on*(1-off); $('nm'+j).style.transform=`translateY(${(1-eout(on))*40-eout(off)*40}px)`;
+      $('hub'+j).style.opacity=on*(1-off);
+      $('bg'+j).style.opacity=lin(t,ts+0.1,ts+0.6)*(1-((j<SEQ.length-1)?lin(t,ts+DT+0.1,ts+DT+0.6):0));
+    });
+    const pk=lin(t,T0+5*DT+0.8,T0+5*DT+1.2);
+    $('picked').style.opacity=pk; $('picked').style.transform=`translateY(${(1-back(pk))*16}px)`;
+    $('win5').style.outlineColor=`rgba(26,140,255,${pk})`;
+    $('scard').style.height=(204+58*eout(pk))+'px';
+  };
+}
+
+/* ---------- V4: every screen follows it -> build -> CTA ---------- */
+if(V===4){DUR=10;
+  // the four screens, cropped one by one from the PDF canvas (slide 3)
+  const scr=[['Home',58,544,174,286],['Shop',243,544,170,286],['Product',428,544,170,286],['Cart',612,544,170,286]];
+  const k=1.45;
+  let h=blobs([[-160,-160,620,'#f3dcc4'],[640,-120,560,'#d9c7ff'],[700,900,520,'#ffd9c2'],[-200,860,520,'#ead9ff']])
+   +`<div id="partA" class="layer">
+     <div id="hl" class="abs" style="left:72px;top:110px"><div class="h1" style="font-size:80px;letter-spacing:-3px">Every screen<br>follows it.</div></div>
+     <div class="abs" style="left:24px;top:350px;width:1032px;height:600px;border-radius:30px;background:#ececf1;background-image:radial-gradient(#cfcfd8 1.4px,transparent 1.5px);background-size:22px 22px" id="canvas"></div>
+     ${scr.map(([n,x,y,w,hh],i)=>`<div id="sc${i}" class="abs" style="left:${44+i*253}px;top:380px;opacity:0">${crop('p03',x,y,w,hh,w*k,'mix-blend-mode:normal;border-radius:10px')}</div>`).join('')}
+     <div id="done" class="card" style="left:60px;top:830px;width:440px;padding:18px 26px;opacity:0"><div style="display:flex;align-items:center;gap:12px;font:700 28px system-ui"><span style="width:34px;height:34px;border-radius:50%;background:#1faa4f;color:#fff;font-size:20px;display:inline-flex;align-items:center;justify-content:center">✓</span>4 screens designed</div></div>
+     <div id="chat" class="card" style="left:530px;top:820px;width:500px;opacity:0"><div style="display:flex;align-items:center;gap:14px">${LOGO(110)}<span class="chip">Vintage Paper</span></div>
+        <div style="font:500 27px/1.35 system-ui;color:#333;margin-top:12px">Want changes? Just ask. Then hit Build for a live, responsive site.</div>
+        <div id="build" style="margin-top:16px;background:#111;color:#fff;border-radius:16px;text-align:center;font:700 26px system-ui;padding:16px">Build the whole site</div></div>
+   </div>`
+   +wheelHTML(500,`<div id="hubEnd" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0">
+      ${LOGO(190)}<div style="height:10px"></div>${crop('p07',128,410,556,156,440)}<div class="cap" style="font-size:40px;margin-top:16px">Your ask.<br>Your look.</div></div>`)
+   +`<div id="ctaW" class="abs" style="left:0;right:0;top:1110px;text-align:center;opacity:0"><div class="cta" id="cta">Try Chatly AI Design</div>
+     <div style="font:600 28px system-ui;color:#55555f;margin-top:30px">Link in bio · chatlyai.app/design</div></div>`;
+  root.innerHTML=h;
+  $('win5').style.outlineColor='rgba(26,140,255,1)';
+  frame=t=>{
+    const a=eout(lin(t,0.1,0.7)); $('hl').style.opacity=a; $('hl').style.transform=`translateY(${(1-a)*50}px)`;
+    $('canvas').style.opacity=eout(lin(t,0.3,0.8));
+    for(let i=0;i<4;i++){const p=lin(t,0.7+i*0.28,1.15+i*0.28); $('sc'+i).style.opacity=p; $('sc'+i).style.transform=`translateY(${(1-back(p))*60}px) scale(${0.9+0.1*back(p)})`;}
+    const d=lin(t,2.0,2.4); $('done').style.opacity=d; $('done').style.transform=`scale(${0.9+0.1*back(d)})`;
+    const c=lin(t,2.7,3.2); $('chat').style.opacity=c; $('chat').style.transform=`translateY(${(1-back(c))*40}px)`;
+    const bp=lin(t,4.0,4.15)-lin(t,4.15,4.35); $('build').style.transform=`scale(${1-0.06*bp})`; $('build').style.background=t>4.1?'#0a84ff':'#111';
+    // transition to CTA: part A lifts away, wheel rises from the bottom to centre
+    const x=eio(lin(t,4.7,6.0));
+    $('partA').style.opacity=1-lin(t,4.6,5.4); $('partA').style.transform=`translateY(${-x*120}px)`;
+    const cy=1720+(600-1720)*x, sc=1+(0.9-1)*x;
+    const spin=t>4.7?-(t-4.7)*12:0;
+    placeWheel(540,cy,500,sc,-5*STEP+spin);
+    $('ptr').style.opacity=1-x; $('win5').style.outlineColor=`rgba(26,140,255,${1-x})`;
+    $('hubEnd').style.opacity=lin(t,5.6,6.2);
+    const ct=lin(t,6.2,6.7); $('ctaW').style.opacity=ct; $('cta').style.transform=`scale(${0.8+0.2*back(ct)})`;
+    const pulse=t>7.2?1+0.035*Math.sin((t-7.2)*Math.PI*2/1.3):1; if(t>6.7)$('cta').style.transform=`scale(${pulse})`;
+  };
+}
+window.DUR=DUR; window.frame=frame; frame(parseFloat(P.get('t')||'0'));
+</script></body></html>
